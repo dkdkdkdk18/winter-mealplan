@@ -1,10 +1,10 @@
-const CACHE_NAME = 'winter-mealplan-v2';
+const CACHE_NAME = 'winter-mealplan-v3';
 const ASSETS = [
   './',
   './index.html',
-  './manifest.json',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
+  './manifest.json?v=2',
+  './icons/icon-192.png?v=2',
+  './icons/icon-512.png?v=2',
   './img/week1.jpg',
   './img/week2.jpg',
   './img/week3.jpg',

@@ -1,0 +1,24 @@
+{
+  "name": "겨울방학 4주 식단표",
+  "short_name": "방학 식단표",
+  "description": "4주 방학 식단표에 X를 그어 체크하는 간단한 웹앱 (각자 기기에 저장)",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F3EDDF",
+  "theme_color": "#F3EDDF",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -160,6 +160,27 @@ h1 {
 
 .pick.has { border-style: solid; border-color: var(--tab-on-bg); }
 
+.pick-thumb {
+  display: none;
+  position: relative;
+  width: 100%;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #EFE5D0;
+}
+
+.pick.has .pick-thumb { display: block; }
+
+.pick-thumb img {
+  position: absolute;
+  display: block;
+  max-width: none;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
 .pick-meal {
   font-size: 11.5px;
   font-weight: 700;
@@ -335,10 +356,10 @@ h1 {
   </header>
 
   <section class="roulette" aria-label="끼니별 랜덤 메뉴 뽑기">
-    <button type="button" class="pick" data-meal="0"><span class="pick-meal">아침</span><span class="pick-result">눌러서 뽑기</span></button>
-    <button type="button" class="pick" data-meal="1"><span class="pick-meal">점심</span><span class="pick-result">눌러서 뽑기</span></button>
-    <button type="button" class="pick" data-meal="2"><span class="pick-meal">간식</span><span class="pick-result">눌러서 뽑기</span></button>
-    <button type="button" class="pick" data-meal="3"><span class="pick-meal">저녁</span><span class="pick-result">눌러서 뽑기</span></button>
+    <button type="button" class="pick" data-meal="0"><span class="pick-meal">아침</span><span class="pick-thumb" aria-hidden="true"><img alt=""></span><span class="pick-result">눌러서 뽑기</span></button>
+    <button type="button" class="pick" data-meal="1"><span class="pick-meal">점심</span><span class="pick-thumb" aria-hidden="true"><img alt=""></span><span class="pick-result">눌러서 뽑기</span></button>
+    <button type="button" class="pick" data-meal="2"><span class="pick-meal">간식</span><span class="pick-thumb" aria-hidden="true"><img alt=""></span><span class="pick-result">눌러서 뽑기</span></button>
+    <button type="button" class="pick" data-meal="3"><span class="pick-meal">저녁</span><span class="pick-thumb" aria-hidden="true"><img alt=""></span><span class="pick-result">눌러서 뽑기</span></button>
   </section>
 
   <nav class="weeks" aria-label="주차 선택">
@@ -436,9 +457,9 @@ h1 {
   var pickPools = MEALS.map(function (_, c) {
     var seen = {}, pool = [];
     [1, 2, 3, 4].forEach(function (wk) {
-      WEEKS[wk].dishes.forEach(function (row) {
+      WEEKS[wk].dishes.forEach(function (row, r) {
         var d = row[c];
-        if (!seen[d]) { seen[d] = true; pool.push(d); }
+        if (!seen[d]) { seen[d] = true; pool.push({ dish: d, w: wk, r: r, c: c }); }
       });
     });
     return pool;
@@ -453,11 +474,25 @@ h1 {
       var prev = btn.dataset.picked || '';
       var pick = pool[Math.floor(Math.random() * pool.length)];
       var tries = 0;
-      while (pool.length > 1 && pick === prev && tries++ < 20) {
+      while (pool.length > 1 && pick.dish === prev && tries++ < 20) {
         pick = pool[Math.floor(Math.random() * pool.length)];
       }
-      btn.dataset.picked = pick;
-      btn.querySelector('.pick-result').textContent = pick;
+      btn.dataset.picked = pick.dish;
+      btn.querySelector('.pick-result').textContent = pick.dish;
+
+      var wdef = WEEKS[pick.w];
+      var cols = wdef.cols, rows = wdef.rows;
+      var cw = cols[pick.c + 1] - cols[pick.c];
+      var ch = rows[pick.r + 1] - rows[pick.r];
+      var thumb = btn.querySelector('.pick-thumb');
+      var img = thumb.querySelector('img');
+      img.src = wdef.img;
+      img.alt = pick.dish;
+      img.style.width = (IMG_W / cw * 100) + '%';
+      img.style.left = (-(cols[pick.c] / cw) * 100) + '%';
+      img.style.top = (-(rows[pick.r] / ch) * 100) + '%';
+      thumb.style.aspectRatio = cw + ' / ' + ch;
+
       btn.classList.add('has');
       btn.classList.remove('pop');
       void btn.offsetWidth;

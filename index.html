@@ -132,6 +132,61 @@ h1 {
   color: var(--tab-on-ink);
 }
 
+.roulette {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 66px;
+  padding: 8px 4px;
+  border-radius: 14px;
+  border: 1px dashed var(--tab-border);
+  background: var(--chip-bg);
+  color: var(--ink);
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+.pick:active { transform: scale(0.96); }
+
+.pick.has { border-style: solid; border-color: var(--tab-on-bg); }
+
+.pick-meal {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.pick-result {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  word-break: keep-all;
+}
+
+.pick:not(.has) .pick-result {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.pick.pop .pick-result { animation: pickpop 0.22s ease-out; }
+
+@keyframes pickpop {
+  0% { transform: scale(0.88); opacity: 0.35; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
 .bar {
   display: flex;
   align-items: center;
@@ -279,6 +334,13 @@ h1 {
     <p class="hint">먹을 거나 안 만들 거 눌러서 X! 다시 누르면 지워져요</p>
   </header>
 
+  <section class="roulette" aria-label="끼니별 랜덤 메뉴 뽑기">
+    <button type="button" class="pick" data-meal="0"><span class="pick-meal">아침</span><span class="pick-result">눌러서 뽑기</span></button>
+    <button type="button" class="pick" data-meal="1"><span class="pick-meal">점심</span><span class="pick-result">눌러서 뽑기</span></button>
+    <button type="button" class="pick" data-meal="2"><span class="pick-meal">간식</span><span class="pick-result">눌러서 뽑기</span></button>
+    <button type="button" class="pick" data-meal="3"><span class="pick-meal">저녁</span><span class="pick-result">눌러서 뽑기</span></button>
+  </section>
+
   <nav class="weeks" aria-label="주차 선택">
     <button type="button" class="wk" data-week="1">1주차</button>
     <button type="button" class="wk" data-week="2">2주차</button>
@@ -369,6 +431,39 @@ h1 {
       ]
     }
   };
+
+  // 끼니별 랜덤 뽑기 — 4주치 메뉴에서 그 끼니 하나를 고른다 (중복 메뉴는 한 번만)
+  var pickPools = MEALS.map(function (_, c) {
+    var seen = {}, pool = [];
+    [1, 2, 3, 4].forEach(function (wk) {
+      WEEKS[wk].dishes.forEach(function (row) {
+        var d = row[c];
+        if (!seen[d]) { seen[d] = true; pool.push(d); }
+      });
+    });
+    return pool;
+  });
+
+  var pickButtons = Array.prototype.slice.call(document.querySelectorAll('.pick'));
+  pickButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var c = Number(btn.dataset.meal);
+      var pool = pickPools[c];
+      if (!pool.length) return;
+      var prev = btn.dataset.picked || '';
+      var pick = pool[Math.floor(Math.random() * pool.length)];
+      var tries = 0;
+      while (pool.length > 1 && pick === prev && tries++ < 20) {
+        pick = pool[Math.floor(Math.random() * pool.length)];
+      }
+      btn.dataset.picked = pick;
+      btn.querySelector('.pick-result').textContent = pick;
+      btn.classList.add('has');
+      btn.classList.remove('pop');
+      void btn.offsetWidth;
+      btn.classList.add('pop');
+    });
+  });
 
   var SVG_NS = 'http://www.w3.org/2000/svg';
 

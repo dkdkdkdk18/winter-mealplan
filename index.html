@@ -181,6 +181,29 @@ h1 {
   -webkit-user-drag: none;
 }
 
+.pick-x {
+  display: none;
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--marker);
+  text-shadow: 0 0 4px rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+}
+
+.pick.done .pick-x { display: flex; }
+
+.pick-hint {
+  margin: -4px 2px 10px;
+  font-size: 12px;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
 .pick-meal {
   font-size: 11.5px;
   font-weight: 700;
@@ -356,11 +379,13 @@ h1 {
   </header>
 
   <section class="roulette" aria-label="끼니별 랜덤 메뉴 뽑기">
-    <button type="button" class="pick" data-meal="0"><span class="pick-meal">아침</span><span class="pick-thumb" aria-hidden="true"><img alt=""></span><span class="pick-result">눌러서 뽑기</span></button>
-    <button type="button" class="pick" data-meal="1"><span class="pick-meal">점심</span><span class="pick-thumb" aria-hidden="true"><img alt=""></span><span class="pick-result">눌러서 뽑기</span></button>
-    <button type="button" class="pick" data-meal="2"><span class="pick-meal">간식</span><span class="pick-thumb" aria-hidden="true"><img alt=""></span><span class="pick-result">눌러서 뽑기</span></button>
-    <button type="button" class="pick" data-meal="3"><span class="pick-meal">저녁</span><span class="pick-thumb" aria-hidden="true"><img alt=""></span><span class="pick-result">눌러서 뽑기</span></button>
+    <button type="button" class="pick" data-meal="0"><span class="pick-meal">아침</span><span class="pick-thumb" aria-hidden="true"><img alt=""><span class="pick-x">✕</span></span><span class="pick-result">눌러서 뽑기</span></button>
+    <button type="button" class="pick" data-meal="1"><span class="pick-meal">점심</span><span class="pick-thumb" aria-hidden="true"><img alt=""><span class="pick-x">✕</span></span><span class="pick-result">눌러서 뽑기</span></button>
+    <button type="button" class="pick" data-meal="2"><span class="pick-meal">간식</span><span class="pick-thumb" aria-hidden="true"><img alt=""><span class="pick-x">✕</span></span><span class="pick-result">눌러서 뽑기</span></button>
+    <button type="button" class="pick" data-meal="3"><span class="pick-meal">저녁</span><span class="pick-thumb" aria-hidden="true"><img alt=""><span class="pick-x">✕</span></span><span class="pick-result">눌러서 뽑기</span></button>
   </section>
+
+  <p class="pick-hint">뽑힌 메뉴를 한 번 더 누르면 식단표에 X가 그어져요</p>
 
   <nav class="weeks" aria-label="주차 선택">
     <button type="button" class="wk" data-week="1">1주차</button>
@@ -466,11 +491,35 @@ h1 {
   });
 
   var pickButtons = Array.prototype.slice.call(document.querySelectorAll('.pick'));
+
+  function syncPickCards() {
+    pickButtons.forEach(function (btn) {
+      if (!btn.dataset.picked) return;
+      var done = storeGet(cellKey(Number(btn.dataset.w), Number(btn.dataset.r), Number(btn.dataset.c))) === '1';
+      btn.classList.toggle('done', done);
+    });
+  }
+
   pickButtons.forEach(function (btn) {
     btn.addEventListener('click', function () {
       var c = Number(btn.dataset.meal);
       var pool = pickPools[c];
       if (!pool.length) return;
+
+      // 이미 뽑힌 메뉴가 있고 아직 X를 긋지 않았으면 → 원본 식단표에 X 긋기
+      if (btn.classList.contains('has') && !btn.classList.contains('done')) {
+        var mw = Number(btn.dataset.w), mr = Number(btn.dataset.r), mc = Number(btn.dataset.c);
+        storeSet(cellKey(mw, mr, mc), '1');
+        week = mw;
+        try { sessionStorage.setItem('meal_view_week', String(week)); } catch (e) {}
+        render(mr + '-' + mc);
+        if (sheetWrap && sheetWrap.scrollIntoView) {
+          sheetWrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        return;
+      }
+
+      // 랜덤으로 하나 뽑기 (이미 X 그은 카드를 누른 경우 포함)
       var prev = btn.dataset.picked || '';
       var pick = pool[Math.floor(Math.random() * pool.length)];
       var tries = 0;
@@ -478,6 +527,9 @@ h1 {
         pick = pool[Math.floor(Math.random() * pool.length)];
       }
       btn.dataset.picked = pick.dish;
+      btn.dataset.w = pick.w;
+      btn.dataset.r = pick.r;
+      btn.dataset.c = pick.c;
       btn.querySelector('.pick-result').textContent = pick.dish;
 
       var wdef = WEEKS[pick.w];
@@ -497,6 +549,7 @@ h1 {
       btn.classList.remove('pop');
       void btn.offsetWidth;
       btn.classList.add('pop');
+      syncPickCards();
     });
   });
 
@@ -592,6 +645,7 @@ h1 {
       }
     }
 
+    syncPickCards();
     countEl.textContent = '이번 주 ' + count + ' / 28';
     clearBtn.style.display = count > 0 ? 'block' : 'none';
     clearBtn.textContent = '이번 주 표시 모두 지우기';

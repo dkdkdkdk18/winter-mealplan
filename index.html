@@ -478,17 +478,30 @@ h1 {
     }
   };
 
-  // 끼니별 랜덤 뽑기 — 4주치 메뉴에서 그 끼니 하나를 고른다 (중복 메뉴는 한 번만)
-  var pickPools = MEALS.map(function (_, c) {
+  // 끼니별 랜덤 뽑기 — 4주치 중 아직 X 치지 않은 메뉴에서 그 끼니 하나를 고른다
+  function xDoneDishes() {
+    var done = {};
+    [1, 2, 3, 4].forEach(function (wk) {
+      WEEKS[wk].dishes.forEach(function (row, r) {
+        for (var c = 0; c < 4; c++) {
+          if (storeGet(cellKey(wk, r, c)) === '1') done[row[c]] = true;
+        }
+      });
+    });
+    return done;
+  }
+
+  function pickPoolFor(c) {
+    var doneNames = xDoneDishes();
     var seen = {}, pool = [];
     [1, 2, 3, 4].forEach(function (wk) {
       WEEKS[wk].dishes.forEach(function (row, r) {
         var d = row[c];
-        if (!seen[d]) { seen[d] = true; pool.push({ dish: d, w: wk, r: r, c: c }); }
+        if (!seen[d] && !doneNames[d]) { seen[d] = true; pool.push({ dish: d, w: wk, r: r, c: c }); }
       });
     });
     return pool;
-  });
+  }
 
   var pickButtons = Array.prototype.slice.call(document.querySelectorAll('.pick'));
 
@@ -503,8 +516,6 @@ h1 {
   pickButtons.forEach(function (btn) {
     btn.addEventListener('click', function () {
       var c = Number(btn.dataset.meal);
-      var pool = pickPools[c];
-      if (!pool.length) return;
 
       // 이미 뽑힌 메뉴가 있고 아직 X를 긋지 않았으면 → 원본 식단표에 X 긋기
       if (btn.classList.contains('has') && !btn.classList.contains('done')) {
@@ -519,13 +530,16 @@ h1 {
         return;
       }
 
-      // 랜덤으로 하나 뽑기 (이미 X 그은 카드를 누른 경우 포함)
-      var prev = btn.dataset.picked || '';
-      var pick = pool[Math.floor(Math.random() * pool.length)];
-      var tries = 0;
-      while (pool.length > 1 && pick.dish === prev && tries++ < 20) {
-        pick = pool[Math.floor(Math.random() * pool.length)];
+      // 랜덤으로 하나 뽑기 (X 치지 않은 메뉴 중에서)
+      var pool = pickPoolFor(c);
+      if (!pool.length) {
+        btn.classList.remove('has', 'done');
+        btn.dataset.picked = '';
+        btn.querySelector('.pick-result').textContent = '다 먹었어요!';
+        return;
       }
+
+      var pick = pool[Math.floor(Math.random() * pool.length)];
       btn.dataset.picked = pick.dish;
       btn.dataset.w = pick.w;
       btn.dataset.r = pick.r;

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'winter-mealplan-v5';
+const CACHE_NAME = 'winter-mealplan-v6';
 const ASSETS = [
   './',
   './index.html',
